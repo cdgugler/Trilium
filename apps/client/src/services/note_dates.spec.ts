@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getCreationDate, loadCreationDates, loadNoteDates } from "./note_dates";
+import {
+    getCreationDate, getModificationDate, loadCreationDates, loadModificationDates, loadNoteDates
+} from "./note_dates";
 import server from "./server";
 
 /** Names notes uniquely per test: the cache is module-level and is never emptied. */
@@ -135,5 +137,40 @@ describe("loadNoteDates", () => {
         await loadNoteDates(noteIds(1500));
 
         expect(server.post).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("loadModificationDates", () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("loads modification dates and reports whether anything changed", async () => {
+        const [ card ] = noteIds(1);
+        const post = vi.spyOn(server, "post").mockResolvedValue({
+            [card]: {
+                utcDateCreated: "2026-01-05 09:30:00.000Z",
+                utcDateModified: "2026-03-01 12:00:00.000Z"
+            }
+        });
+
+        expect(await loadModificationDates([])).toBe(false);
+        expect(post).not.toHaveBeenCalled();
+
+        expect(await loadModificationDates([ card ])).toBe(true);
+        expect(getModificationDate(card)).toBe(Date.parse("2026-03-01 12:00:00.000Z"));
+        expect(getCreationDate(card)).toBe(Date.parse("2026-01-05 09:30:00.000Z"));
+
+        // Re-fetching unchanged timestamps reports false so the caller skips redrawing.
+        expect(await loadModificationDates([ card ])).toBe(false);
+
+        post.mockResolvedValue({
+            [card]: {
+                utcDateCreated: "2026-01-05 09:30:00.000Z",
+                utcDateModified: "2026-03-02 15:00:00.000Z"
+            }
+        });
+        expect(await loadModificationDates([ card ])).toBe(true);
+        expect(getModificationDate(card)).toBe(Date.parse("2026-03-02 15:00:00.000Z"));
     });
 });

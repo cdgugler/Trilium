@@ -12,12 +12,14 @@ type FieldType = PromotedAttribute["labelType"] | "relation";
 interface Item {
     note: FNote;
     createdAt?: number;
+    modifiedAt?: number;
 }
 
 /** One note to sort, with the single attribute the tests give it. */
 interface ItemDraft {
     title: string;
     createdAt?: number;
+    modifiedAt?: number;
     "#field"?: string;
     "~field"?: string;
 }
@@ -26,6 +28,7 @@ describe("parseSortKey", () => {
     it("reads the keys a column can be sorted by", () => {
         expect(parseSortKey("title")).toBe("title");
         expect(parseSortKey("creationDate")).toBe("creationDate");
+        expect(parseSortKey("modificationDate")).toBe("modificationDate");
         expect(parseSortKey("attr:priority")).toBe("attr:priority");
     });
 
@@ -55,6 +58,18 @@ describe("sortItems", () => {
 
         expect(titles(sort(items, "creationDate"))).toEqual([ "First", "Second", "Third" ]);
         expect(titles(sort(items, "creationDate", true))).toEqual([ "Third", "Second", "First" ]);
+    });
+
+    it("sorts by modification date", () => {
+        const items = build([
+            { title: "Second", createdAt: 100, modifiedAt: 200 },
+            { title: "First", createdAt: 300, modifiedAt: 100 },
+            { title: "Third", createdAt: 200, modifiedAt: 300 }
+        ]);
+
+        expect(titles(sort(items, "modificationDate"))).toEqual([ "First", "Second", "Third" ]);
+        expect(titles(sort(items, "modificationDate", true)))
+            .toEqual([ "Third", "Second", "First" ]);
     });
 
     it("compares text attributes as text and numbers as numbers", () => {
@@ -266,7 +281,9 @@ describe("sortItems", () => {
 });
 
 function build(drafts: ItemDraft[]) {
-    return drafts.map(({ createdAt, ...noteDef }) => ({ note: buildNote(noteDef), createdAt }));
+    return drafts.map(({ createdAt, modifiedAt, ...noteDef }) => ({
+        note: buildNote(noteDef), createdAt, modifiedAt
+    }));
 }
 
 function sort(
@@ -274,6 +291,7 @@ function sort(
     selectOptions?: string[], isConflicting = false
 ) {
     const dates = new Map(items.map(({ note, createdAt }) => [ note.noteId, createdAt ]));
+    const modifiedDates = new Map(items.map(({ note, modifiedAt }) => [ note.noteId, modifiedAt ]));
     const definitions = new Map<string, PromotedAttribute>();
 
     if (fieldType) {
@@ -298,6 +316,7 @@ function sort(
     const context: SortContext = {
         definitions,
         creationDate: (noteId) => dates.get(noteId),
+        modificationDate: (noteId) => modifiedDates.get(noteId),
         noteTitle: (noteId) => froca.notes[noteId]?.title
     };
 

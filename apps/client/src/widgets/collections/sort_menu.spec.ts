@@ -16,6 +16,7 @@ describe("buildSortMenuItems", () => {
             "bx bx-move-vertical",
             "bx bx-text",
             "bx bx-calendar-plus",
+            "bx bx-calendar-edit",
             "separator",
             "bx bx-sort-up",
             "bx bx-sort-down"
@@ -74,12 +75,12 @@ describe("buildSortMenuItems", () => {
             ]
         });
 
-        expect(titles(items).slice(4, 6)).toEqual([
+        expect(titles(items).slice(5, 7)).toEqual([
             `<span class="tn-menu-name">Due date</span>`,
             `<span class="tn-menu-name">Owner</span>`
         ]);
-        expect(items[4]).toMatchObject({ uiIcon: "bx bx-calendar", checked: false });
-        expect(items[5]).toMatchObject({ uiIcon: "bx bx-transfer", checked: true });
+        expect(items[5]).toMatchObject({ uiIcon: "bx bx-calendar", checked: false });
+        expect(items[6]).toMatchObject({ uiIcon: "bx bx-transfer", checked: true });
     });
 
     it("escapes what a crafted attribute name would plant in the menu", () => {
@@ -87,7 +88,7 @@ describe("buildSortMenuItems", () => {
             attributes: [ attribute({ name: "x", title: `<img src=x onerror="alert(1)">` }) ]
         });
 
-        expect(titles(items)[4]).toBe("<span class=\"tn-menu-name\">"
+        expect(titles(items)[5]).toBe("<span class=\"tn-menu-name\">"
             + "&lt;img src&#x3D;x onerror&#x3D;&quot;alert(1)&quot;&gt;</span>");
     });
 
@@ -107,6 +108,9 @@ describe("buildSortMenuItems", () => {
         expect(onSelect).toHaveBeenCalledWith("creationDate");
 
         pick(items[4]);
+        expect(onSelect).toHaveBeenCalledWith("modificationDate");
+
+        pick(items[5]);
         expect(onSelect).toHaveBeenCalledWith("attr:dueDate");
 
         pick(items[1]);
@@ -136,24 +140,25 @@ describe("sortEntries", () => {
             [ "none", "sorting.none", "bx bx-move-vertical" ],
             [ "title", "sorting.title", "bx bx-text" ],
             [ "creationDate", "sorting.creation-date", "bx bx-calendar-plus" ],
+            [ "modificationDate", "sorting.modification-date", "bx bx-calendar-edit" ],
             // Named as the collection names it, and worn by the icon of what it holds.
             [ "attr:dueDate", "Due date", "bx bx-text" ]
         ]);
         expect(directions.map((entry) => entry.key)).toEqual([ "ascending", "descending" ]);
         // Only a name the user wrote is escaped and clipped where a menu draws it.
         expect(orders.map((entry) => entry.isUserNamed))
-            .toEqual([ false, false, false, false, true ]);
+            .toEqual([ false, false, false, false, false, true ]);
     });
 
     it("marks the order the collection is in, and turns the direction off while it has none", () => {
         const unsorted = entries({ attributes });
         expect(unsorted.orders.map((entry) => entry.isSelected))
-            .toEqual([ false, true, false, false, false ]);
+            .toEqual([ false, true, false, false, false, false ]);
         expect(unsorted.directions.map((entry) => entry.isEnabled)).toEqual([ false, false ]);
 
         const sorted = entries({ attributes, orderBy: "attr:dueDate", isDescending: true });
         expect(sorted.orders.map((entry) => entry.isSelected))
-            .toEqual([ false, false, false, false, true ]);
+            .toEqual([ false, false, false, false, false, true ]);
         expect(sorted.directions.map((entry) => entry.isSelected)).toEqual([ false, true ]);
         expect(sorted.directions.map((entry) => entry.isEnabled)).toEqual([ true, true ]);
     });
@@ -163,7 +168,7 @@ describe("sortEntries", () => {
         const onDirectionChange = vi.fn();
         const { orders, directions } = entries({ attributes }, { onSelect, onDirectionChange });
 
-        orders[4].pick();
+        orders[5].pick();
         expect(onSelect).toHaveBeenCalledWith("attr:dueDate");
 
         orders[0].pick();
@@ -201,6 +206,8 @@ describe("sortMenuTitle", () => {
         expect(sortMenuTitle({ orderBy: "title", attributes })).toBe("sorting.title");
         expect(sortMenuTitle({ orderBy: "creationDate", attributes }))
             .toBe("sorting.creation-date");
+        expect(sortMenuTitle({ orderBy: "modificationDate", attributes }))
+            .toBe("sorting.modification-date");
     });
 
     it("names an attribute as the collection names it, and an unknown one by its own name", () => {

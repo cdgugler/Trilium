@@ -95,6 +95,8 @@ export interface ColumnSort {
 export interface SortWatch {
     /** The cards in sorted columns, whose creation dates the tie-break reads. */
     noteIds: Set<string>;
+    /** The cards in columns sorted by modification date, whose timestamps change on edit. */
+    modifiedNoteIds: Set<string>;
     /** The relation targets whose titles a column sorts by. */
     targetNoteIds: Set<string>;
     /** The attribute names the columns sort by. */
@@ -169,6 +171,7 @@ export function resolveSortWatch(
     definitions: ReadonlyMap<string, PromotedAttribute>
 ): SortWatch {
     const noteIds = new Set<string>();
+    const modifiedNoteIds = new Set<string>();
     const targetNoteIds = new Set<string>();
     const attributeNames = new Set<string>();
 
@@ -181,6 +184,9 @@ export function resolveSortWatch(
 
         for (const { note } of byColumn?.get(column) ?? []) {
             noteIds.add(note.noteId);
+            if (orderBy === "modificationDate") {
+                modifiedNoteIds.add(note.noteId);
+            }
 
             const target = relation && note.getRelationValue(relation);
             if (target) {
@@ -189,7 +195,7 @@ export function resolveSortWatch(
         }
     }
 
-    return { noteIds, targetNoteIds, attributeNames };
+    return { noteIds, modifiedNoteIds, targetNoteIds, attributeNames };
 }
 
 /**

@@ -18,7 +18,9 @@ import attributes from "../../../services/attributes";
 import branches from "../../../services/branches";
 import froca from "../../../services/froca";
 import { t } from "../../../services/i18n";
-import { getCreationDate, loadCreationDates } from "../../../services/note_dates";
+import {
+    getCreationDate, getModificationDate, loadCreationDates, loadModificationDates
+} from "../../../services/note_dates";
 import type LoadResults from "../../../services/load_results";
 import { ContextMenuEvent } from "../../../menus/context_menu";
 import type {
@@ -584,6 +586,7 @@ function Board({
     const sortContext = useMemo<SortContext>(() => ({
         definitions: new Map(promotedAttributes.map(attribute => [ attribute.name, attribute ])),
         creationDate: getCreationDate,
+        modificationDate: getModificationDate,
         noteTitle: (noteId) => froca.getNoteFromCache(noteId)?.title
     }), [ promotedAttributes ]);
     // Sorted before the filter: `filterColumnMap` keeps the order it is given, so a card the
@@ -831,8 +834,15 @@ function Board({
         containerRef
     });
 
-    // Neither the creation dates the tie-break needs nor the targets of a sorted relation come
-    // with the board. Both are fetched here, and `sortRevision` redraws it once they land.
+    const isMountedRef = useRef(true);
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => { isMountedRef.current = false; };
+    }, []);
+
+    // Neither the note dates (creation for tie-breaking / creationDate sort, modification for
+    // modificationDate sort) nor the targets of a sorted relation come with the board. Both are
+    // fetched here, and `sortRevision` redraws it once they land.
     useEffect(() => {
         if (!sortWatch.noteIds.size) {
             return;
@@ -845,9 +855,23 @@ function Board({
             }
         };
 
-        loadCreationDates(sortWatch.noteIds)
-            .then(settle)
-            .catch((error) => console.error("Failed to load the card creation dates:", error));
+        if (sortWatch.modifiedNoteIds.size) {
+            loadModificationDates(sortWatch.modifiedNoteIds)
+                .then(settle)
+                .catch((error) => console.error("Failed to load the card modification dates:", error));
+
+            const creationOnlyIds = [ ...sortWatch.noteIds ]
+                .filter(noteId => !sortWatch.modifiedNoteIds.has(noteId));
+            if (creationOnlyIds.length) {
+                loadCreationDates(creationOnlyIds)
+                    .then(settle)
+                    .catch((error) => console.error("Failed to load the card creation dates:", error));
+            }
+        } else {
+            loadCreationDates(sortWatch.noteIds)
+                .then(settle)
+                .catch((error) => console.error("Failed to load the card creation dates:", error));
+        }
 
         const missingTargets = [ ...sortWatch.targetNoteIds ]
             .filter(noteId => !froca.getNoteFromCache(noteId));
@@ -1397,6 +1421,22 @@ function Board({
         // column sorting by title still has to reorder, and this does it without a refresh.
         if (affectsSortOrder(loadResults, sortWatch)) {
             setSortRevision(revision => revision + 1);
+        }
+
+        // A note edit changes `utcDateModified` on the server without carrying the new timestamp in
+        // `froca`, so refresh the affected cards' modification dates when a column sorts by them.
+        if (sortWatch.modifiedNoteIds.size) {
+            const changedModified = loadResults.getNoteIds()
+                .filter(noteId => sortWatch.modifiedNoteIds.has(noteId));
+            if (changedModified.length) {
+                loadModificationDates(changedModified)
+                    .then((isChanged) => {
+                        if (isChanged && isMountedRef.current) {
+                            setSortRevision(revision => revision + 1);
+                        }
+                    })
+                    .catch((error) => console.error("Failed to refresh the card modification dates:", error));
+            }
         }
 
         if (findRefreshReason(loadResults, api.statusAttribute, noteIds, parentNote.noteId)) {

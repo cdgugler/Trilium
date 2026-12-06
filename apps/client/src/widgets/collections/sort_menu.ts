@@ -83,6 +83,7 @@ export function sortEntries({
             order(undefined, noneTitle ?? t("sorting.none"), "bx bx-move-vertical"),
             order("title", t("sorting.title"), "bx bx-text"),
             order("creationDate", t("sorting.creation-date"), "bx bx-calendar-plus"),
+            order("modificationDate", t("sorting.modification-date"), "bx bx-calendar-edit"),
             ...attributes.map((attribute) => order(
                 `attr:${attribute.name}`,
                 attribute.title,

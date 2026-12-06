@@ -4,7 +4,7 @@ import type FNote from "../../entities/fnote";
 import type { PromotedAttribute } from "./promoted_attributes";
 
 /** What a collection orders its items by. `attr:` names one of its promoted attributes. */
-export type SortKey = "title" | "creationDate" | `attr:${string}`;
+export type SortKey = "title" | "creationDate" | "modificationDate" | `attr:${string}`;
 
 /** What an item stores to take the collection's own order rather than one of its own. */
 export const DEFAULT_SORT = "default";
@@ -26,6 +26,8 @@ export interface SortContext {
     definitions: ReadonlyMap<string, PromotedAttribute>;
     /** The creation time of a note in milliseconds, or undefined until it is loaded. */
     creationDate: (noteId: string) => number | undefined;
+    /** The last modification time of a note in milliseconds, or undefined until it is loaded. */
+    modificationDate: (noteId: string) => number | undefined;
     /** The title of a relation target, or undefined if that note is not in froca. */
     noteTitle: (noteId: string) => string | undefined;
 }
@@ -41,7 +43,7 @@ const ATTRIBUTE_PREFIX = "attr:";
  * @returns the key to sort by, or undefined when the items keep the order the user arranged.
  */
 export function parseSortKey(orderBy: string | null | undefined): SortKey | undefined {
-    if (orderBy === "title" || orderBy === "creationDate") {
+    if (orderBy === "title" || orderBy === "creationDate" || orderBy === "modificationDate") {
         return orderBy;
     }
 
@@ -134,6 +136,10 @@ function sortValueOf(note: FNote, key: SortKey, context: SortContext): SortValue
 
     if (key === "creationDate") {
         return context.creationDate(note.noteId);
+    }
+
+    if (key === "modificationDate") {
+        return context.modificationDate(note.noteId);
     }
 
     const name = sortedAttributeName(key) ?? "";

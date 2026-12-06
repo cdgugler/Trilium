@@ -4180,6 +4180,51 @@ describe("a column that sorts its cards", () => {
         expect(server.post).not.toHaveBeenCalledWith("notes/metadata", expect.anything());
     });
 
+    it("sorts by modification date and reorders when a card is edited", async () => {
+        const modifiedByTitle: Record<string, string> = {
+            Delta: "2026-01-02 10:00:00.000Z",
+            Beta: "2026-01-03 10:00:00.000Z",
+            Alpha: "2026-01-01 10:00:00.000Z"
+        };
+        const originalPost = vi.mocked(server.post).getMockImplementation();
+        vi.mocked(server.post).mockImplementation(async (url, data) => {
+            if (url === "notes/metadata") {
+                const requested = (data as { noteIds: string[] }).noteIds;
+                return Object.fromEntries(requested.map((noteId) => {
+                    const title = froca.notes[noteId]?.title;
+                    return [ noteId, {
+                        utcDateCreated: "2026-01-01 00:00:00.000Z",
+                        utcDateModified: title ? modifiedByTitle[title] : undefined
+                    } ];
+                }));
+            }
+            return originalPost ? originalPost(url, data) : undefined;
+        });
+
+        try {
+            const { board, host, cards } = await renderSortedBoard({
+                orderBy: "modificationDate",
+                descendingOrder: true
+            });
+            expect(cardTitlesIn(board, 0)).toEqual([ "Beta", "Delta", "Alpha" ]);
+
+            // Editing Alpha updates its utcDateModified on the server; the board re-fetches and moves it to the top.
+            modifiedByTitle.Alpha = "2026-01-04 10:00:00.000Z";
+            await act(async () => {
+                await host.handleEvent("entitiesReloaded",
+                    { loadResults: noteRenamed(cards.alpha.noteId, "Alpha") });
+                await flush();
+            });
+            await act(async () => { await flush(); });
+
+            expect(cardTitlesIn(board, 0)).toEqual([ "Alpha", "Beta", "Delta" ]);
+        } finally {
+            if (originalPost) {
+                vi.mocked(server.post).mockImplementation(originalPost);
+            }
+        }
+    });
+
     it("draws the column again when a title it sorts by changes", async () => {
         const { board, host, cards } = await renderSortedBoard({ orderBy: "title" });
 
@@ -4278,7 +4323,7 @@ describe("a column that sorts its cards", () => {
         expect(items.map(item => (item && "uiIcon" in item ? item.uiIcon : "separator")))
             .toEqual([
                 "bx bx-collection", "bx bx-move-vertical", "bx bx-text", "bx bx-calendar-plus",
-                "separator", "bx bx-sort-up", "bx bx-sort-down"
+                "bx bx-calendar-edit", "separator", "bx bx-sort-up", "bx bx-sort-down"
             ]);
         show.mockRestore();
 

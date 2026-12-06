@@ -594,8 +594,19 @@ describe("sorting the cards of a column", () => {
             const watch = resolveSortWatch(board, sortedBy({ A: "attr:dueDate" }), new Map());
 
             expect(watch.noteIds).toEqual(new Set(noteIdsOf(board, "A")));
+            expect(watch.modifiedNoteIds.size).toBe(0);
             expect(watch.attributeNames).toEqual(new Set([ "dueDate" ]));
             expect(watch.targetNoteIds.size).toBe(0);
+        });
+
+        it("tracks cards in columns sorted by modification date separately", () => {
+            const board = cards({ A: [ "Alpha", "Beta" ], B: [ "Charlie" ] });
+            const watch = resolveSortWatch(
+                board, sortedBy({ A: "modificationDate", B: "title" }), new Map());
+
+            expect(watch.noteIds)
+                .toEqual(new Set([ ...noteIdsOf(board, "A"), ...noteIdsOf(board, "B") ]));
+            expect(watch.modifiedNoteIds).toEqual(new Set(noteIdsOf(board, "A")));
         });
 
         it("watches the note a relation points at, whose title the sort reads", () => {
@@ -696,6 +707,7 @@ function context(): SortContext {
     return {
         definitions: new Map(),
         creationDate: () => undefined,
+        modificationDate: () => undefined,
         noteTitle: (noteId) => froca.notes[noteId]?.title
     };
 }

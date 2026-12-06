@@ -98,6 +98,7 @@ By default, the cards in a column are sorted manually by moving them up and down
 *   <span class="tn-icon bx bx-move-vertical"></span> _Manually_: Sort cards by manually moving them up and down.
 *   <span class="tn-icon bx bx-text"></span> _Title_: Sort cards by title.
 *   <span class="tn-icon bx bx-calendar-plus"></span> _Creation date & time_: Sort cards by the creation date and time of the note represented by each card. If a card was created from an existing note, the date and time will match the original creation date and time of that note, not when the card was added to the board.
+*   <span class="tn-icon bx bx-calendar-edit"></span> _Modification date & time_: Sort cards by the last modification date and time of the note represented by each card.
 *   Any custom attribute: Any card attribute (see <a class="reference-link" href="../Advanced%20Usage/Attributes.md">Attributes</a>) can be used as a sorting criterion.
 *   <span class="tn-icon bx bx-sort-up"></span> _Ascending_: Sort from smallest to largest (A to Z, 0 to 9, or oldest to newest).
 *   <span class="tn-icon bx bx-sort-down"></span> _Descending_: Sort in reverse order, from largest to smallest.
@@ -132,7 +133,7 @@ Once the default is changed, all columns set to the _Board's default_ sorting op
 Columns using a sorting option other than _Board's default_ will not be affected by the new default. To override all columns so that they use the default sorting options, use the _Reset sorting options to default for all columns_ command in _Board properties_.
 
 > [!WARNING]
-> Using the `#sorted` attribute on Kanban boards **is no longer recommended**, because it applies to every column and prevents manual sorting. Instead, use `#board:sortColumns`, which is designed exclusively for board collections and can take one of the following values: `title`, `creationDate`, or `attr:_<attribute name>_`, for example, `#board:sortColumns=attr:dueDate`. Using the `#board:sortColumnsDescending` label will switch to descending order.
+> Using the `#sorted` attribute on Kanban boards **is no longer recommended**, because it applies to every column and prevents manual sorting. Instead, use `#board:sortColumns`, which is designed exclusively for board collections and can take one of the following values: `title`, `creationDate`, `modificationDate`, or `attr:_<attribute name>_`, for example, `#board:sortColumns=attr:dueDate`. Using the `#board:sortColumnsDescending` label will switch to descending order.
 
 ### Setting a limit
 
